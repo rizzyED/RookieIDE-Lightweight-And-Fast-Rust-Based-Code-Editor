@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-##ROOKIE IDE
-
-<img width="1361" height="763" alt="image" src="https://github.com/user-attachments/assets/eefed6ad-3a8f-4809-a858-c225d4d3e7a1" />
 =======
 # RookieIDE
 
