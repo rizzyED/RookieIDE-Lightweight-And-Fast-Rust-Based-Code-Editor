@@ -1,0 +1,137 @@
+name: Build Windows Standalone & Installer
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install MSYS2 UCRT64 GTK4, Libadwaita & GtkSourceView5 packages
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+            mingw-w64-ucrt-x86_64-gtksourceview5
+            mingw-w64-ucrt-x86_64-librsvg
+            mingw-w64-ucrt-x86_64-adwaita-icon-theme
+            mingw-w64-ucrt-x86_64-hicolor-icon-theme
+
+      - name: Cache Cargo registry and build target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            src/target/
+          key: ${{ runner.os }}-ucrt64-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ucrt64-
+
+      - name: Build release binary for Windows
+        run: |
+          export RUSTFLAGS="-C link-arg=-mwindows"
+          cargo build --release --manifest-path src/Cargo.toml --no-default-features
+
+      - name: Bundle standalone files and runtime DLLs
+        run: |
+          DIST_DIR="dist/RookieIDE-windows-x86_64"
+          rm -rf dist
+          mkdir -p "$DIST_DIR"
+
+          EXE_PATH=$(find src/target/release -maxdepth 1 -name "*.exe" | head -n 1)
+          if [ -z "$EXE_PATH" ]; then
+            echo "Error: No .exe built in src/target/release"
+            exit 1
+          fi
+          cp "$EXE_PATH" "$DIST_DIR/"
+          EXE_NAME=$(basename "$EXE_PATH")
+          echo "EXE_NAME=$EXE_NAME" >> "$GITHUB_ENV"
+
+          copy_deps() {
+            local bin="$1"
+            ldd "$bin" | awk '/\/ucrt64\/bin\// {print $3}' | while read -r dll; do
+              local base=$(basename "$dll")
+              if [ ! -f "$DIST_DIR/$base" ]; then
+                cp "$dll" "$DIST_DIR/"
+                copy_deps "$dll"
+              fi
+            done
+          }
+          copy_deps "$DIST_DIR/$EXE_NAME"
+
+          for extra_bin in gspawn-win64-helper.exe gspawn-win64-helper-console.exe libcrypto-3-x64.dll libssl-3-x64.dll librsvg-2-2.dll; do
+            if [ -f "/ucrt64/bin/$extra_bin" ]; then
+              cp -n "/ucrt64/bin/$extra_bin" "$DIST_DIR/"
+              copy_deps "/ucrt64/bin/$extra_bin"
+            fi
+          done
+
+          mkdir -p "$DIST_DIR/share/glib-2.0/schemas"
+          cp -r /ucrt64/share/glib-2.0/schemas/* "$DIST_DIR/share/glib-2.0/schemas/"
+          glib-compile-schemas "$DIST_DIR/share/glib-2.0/schemas/"
+
+          mkdir -p "$DIST_DIR/share/gtksourceview-5"
+          cp -r /ucrt64/share/gtksourceview-5/* "$DIST_DIR/share/gtksourceview-5/"
+
+          mkdir -p "$DIST_DIR/lib/gdk-pixbuf-2.0"
+          cp -r /ucrt64/lib/gdk-pixbuf-2.0/* "$DIST_DIR/lib/gdk-pixbuf-2.0/"
+          LOADERS_DIR=$(find "$DIST_DIR/lib/gdk-pixbuf-2.0" -name "loaders" -type d | head -n 1)
+          if [ -n "$LOADERS_DIR" ]; then
+            CACHE_FILE="$(dirname "$LOADERS_DIR")/loaders.cache"
+            gdk-pixbuf-query-loaders > "$CACHE_FILE"
+            sed -i 's|.*/lib/gdk-pixbuf-2.0/|lib/gdk-pixbuf-2.0/|g' "$CACHE_FILE"
+          fi
+
+          mkdir -p "$DIST_DIR/share/icons"
+          cp -r /ucrt64/share/icons/Adwaita "$DIST_DIR/share/icons/"
+          cp -r /ucrt64/share/icons/hicolor "$DIST_DIR/share/icons/"
+          if [ -d "data" ]; then
+            cp -r data "$DIST_DIR/"
+          fi
+
+      - name: Build portable ZIP archive
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist/RookieIDE-windows-x86_64/*" -DestinationPath "dist/RookieIDE-windows-x86_64-portable.zip" -Force
+
+      - name: Build Windows installer with Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "/DMyAppExeName=$env:EXE_NAME" "packaging\windows\installer.iss"
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RookieIDE-windows-x86_64
+          path: |
+            dist/RookieIDE-windows-x86_64-portable.zip
+            dist/RookieIDE-windows-x86_64-setup.exe
+          retention-days: 30
