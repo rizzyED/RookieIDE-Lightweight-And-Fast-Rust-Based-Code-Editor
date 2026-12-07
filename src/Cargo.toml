@@ -1,0 +1,23 @@
+[package]
+name = "rookieide"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "rookieide"
+path = "rs/main.rs"
+
+[features]
+default = ["vte"]
+vte = ["dep:vte4"]
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.11.5", features = ["v4_14"] }
+adw = { package = "libadwaita", version = "0.9.2", features = ["v1_5"] }
+sourceview5 = { version = "0.11.3", features = ["v5_12"] }
+vte4 = { version = "0.10.0", features = ["v0_76"], optional = true }
+glib = "0.22.11"
+gio = "0.22.11"
+gdk = { package = "gdk4", version = "0.11.5" }
+pango = "0.22.9"
+graphene = { package = "graphene-rs", version = "0.22.8" }

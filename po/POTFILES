@@ -1,0 +1,10 @@
+data/org.gnome.RookieIDE.desktop.in
+data/org.gnome.RookieIDE.metainfo.xml.in
+data/org.gnome.RookieIDE.metainfo.xml
+data/org.gnome.RookieIDE.gschema.xml
+src/rs/src/main.rs
+src/rs/src/window.rs
+src/rs/src/dialogs.rs
+src/rs/src/editor_view.rs
+src/rs/src/runner.rs
+src/rs/src/snippets.rs

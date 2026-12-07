@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=RookieIDE
+Comment=Lightweight code editor
+Exec=rookieide
+Icon=com.rizzyed.rookieide
+StartupWMClass=com.rizzyed.rookieide
+Categories=Development;IDE;TextEditor;
+Terminal=false

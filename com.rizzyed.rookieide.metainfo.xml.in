@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.rizzyed.rookieide</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>RookieIDE</name>
+  <summary>Lightweight GTK4 and Libadwaita code editor and IDE</summary>
+  <description>
+    <p>
+      RookieIDE is a fast, lightweight native Linux code editor and IDE built with GTK4, Libadwaita, GtkSourceView 5, and VTE.
+    </p>
+  </description>
+
+  <developer id="com.rizzyed">
+    <name>rizzyED</name>
+  </developer>
+
+  <launchable type="desktop-id">com.rizzyed.rookieide.desktop</launchable>
+
+  <url type="homepage">https://github.com/rizzyED/RookieIDE</url>
+  <url type="bugtracker">https://github.com/rizzyED/RookieIDE/issues</url>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.1.0" date="2026-12-08">
+      <description>
+        <p>Initial release.</p>
+      </description>
+    </release>
+  </releases>
+</component>
